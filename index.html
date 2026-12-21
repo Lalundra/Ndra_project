@@ -169,7 +169,6 @@
       margin-bottom: 14px;
     }
 
-    /* Tab transitions */
     .tab-panel { display: none; animation: fadeSlideIn 0.3s ease forwards; }
     .tab-panel.active { display: block; }
     @keyframes fadeSlideIn {
@@ -283,6 +282,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
     .stats-grid {
       display: grid;
@@ -387,6 +387,13 @@
       padding: 3px 9px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0;
+    }
+    .pill-live {
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.14);
     }
     .pill-biasa { color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
     .pill-langka { color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.6); background: rgba(168, 85, 247, 0.16); }
@@ -521,9 +528,9 @@
       color: var(--gold-bright);
     }
     .lb-info { flex: 1; min-width: 0; }
-    .lb-name { font-weight: 700; font-size: 0.9rem; }
+    .lb-name { font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lb-sub { font-size: 0.74rem; color: var(--text-muted); }
-    .lb-exp { font-weight: 700; font-size: 0.84rem; color: #d8b4fe; }
+    .lb-exp { font-weight: 700; font-size: 0.84rem; color: #d8b4fe; flex-shrink: 0; }
 
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-row > button, .btn-row > label { flex: 1; text-align: center; }
@@ -740,12 +747,17 @@
       <div class="card">
         <div class="section-title">
           <span>Papan Peringkat Agen</span>
-          <span id="lb-mode-badge" class="pill">Data Contoh</span>
+          <span id="lb-mode-badge" class="pill pill-live">Live Global</span>
         </div>
-        <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">
-          Peringkat lokal & contoh. Hubungkan Supabase di objek <code>CONFIG</code> pada kode untuk peringkat global real-time.
-        </p>
-        <div id="leaderboard-list"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <p id="lb-status-text" style="font-size:0.78rem; color:var(--text-muted);">
+            Terhubung ke Supabase real-time.
+          </p>
+          <button class="btn-secondary" style="padding:6px 10px; font-size:0.75rem;" onclick="syncScoreToSupabase(true)">↻ Sinkron</button>
+        </div>
+        <div id="leaderboard-list">
+          <div class="empty-state">Memuat peringkat global...</div>
+        </div>
       </div>
     </section>
 
@@ -754,7 +766,7 @@
       <div class="card">
         <h3 class="section-title">Pengaturan & Data</h3>
         <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:12px; line-height:1.5;">
-          Seluruh progres tersimpan otomatis di browser (<code>localStorage</code>). Export ke JSON untuk backup sebelum berpindah perangkat.
+          Seluruh progres tersimpan otomatis di browser (<code>localStorage</code>) dan skor peringkat disinkronkan ke Supabase. Export ke JSON untuk backup.
         </p>
         <div class="btn-row" style="margin-bottom:10px;">
           <button class="btn-secondary" id="btn-export">Export JSON</button>
@@ -790,15 +802,11 @@
 
   <script>
     /* =========================================================
-       KONFIGURASI SUPABASE (BELUM DIAKTIFKAN)
-       Cara mengisi:
-       1. Buat project gratis di https://supabase.com
-       2. Buka Settings -> API, salin Project URL & anon public key
-       3. Tempel ke SUPABASE_URL dan SUPABASE_ANON_KEY di bawah
+       KONFIGURASI SUPABASE (SUDAH DIAKTIFKAN)
        ========================================================= */
     const CONFIG = {
-      SUPABASE_URL: '',      // contoh: 'https://xxxx.supabase.co'
-      SUPABASE_ANON_KEY: ''  // contoh: 'eyJhbGciOi...'
+      SUPABASE_URL: 'https://inmkugnnabkpoahuxfvo.supabase.co',
+      SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlubWt1Z25uYWJrcG9haHV4ZnZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MzYxMzcsImV4cCI6MjExMzQxMjEzN30.JEodTRdSe-Lfuz5qn2Re8QoXbxwLmQbk04jWKs6JNOY'
     };
 
     const STORAGE_KEY = 'jane_protocol_save_v1';
@@ -827,11 +835,14 @@
       return Math.floor(100 + (lv - 1) * 45);
     }
 
+    function generatePlayerId() {
+      return 'jp_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+
     /* =========================================================
        DATABASE 42 QUEST HARIAN (6 KATEGORI x 7 QUEST)
        ========================================================= */
     const QUEST_POOL = [
-      // Observasi
       { cat: 'observasi', title: 'Peta 10 Detail Ruangan', desc: 'Tutup mata selama 1 menit di ruangan saat ini, lalu tulis 10 detail kecil yang biasanya tidak kamu perhatikan.', exp: 35 },
       { cat: 'observasi', title: 'Detektif Warna', desc: 'Temukan 5 benda berwarna ungu atau emas di sekitarmu, foto atau catat lokasi tepatnya beserta teksturnya.', exp: 30 },
       { cat: 'observasi', title: 'Audit Suara Latar', desc: 'Diam selama 2 menit, lalu tulis minimal 5 lapisan suara berbeda dari yang paling dekat hingga paling jauh.', exp: 30 },
@@ -840,7 +851,6 @@
       { cat: 'observasi', title: 'Cek Kontras Bayangan', desc: 'Amati arah cahaya di sekitarmu dan gambar atau jelaskan di catatan bagaimana bayangan benda jatuh saat ini.', exp: 30 },
       { cat: 'observasi', title: 'Satu Benda, Lima Sudut', desc: 'Pilih satu benda sederhana, lalu tulis 5 detail mikroskopis (goresan, label, pantulan) yang jarang disadari.', exp: 35 },
 
-      // Logika
       { cat: 'logika', title: 'Pecahkan 3 Silogisme', desc: 'Buat 3 pernyataan logika sendiri (premis 1, premis 2, kesimpulan) dan uji apakah ada celah kesalahan.', exp: 35 },
       { cat: 'logika', title: 'Bongkar Asumsi', desc: 'Pilih satu masalah harianmu, tulis 3 asumsi tersembunyi di baliknya, lalu tawarkan 1 solusi alternatif.', exp: 40 },
       { cat: 'logika', title: 'Reverse Engineering', desc: 'Pilih satu aplikasi atau produk favoritmu, lalu tulis 3 alasan logis kenapa desainnya dibuat seperti itu.', exp: 35 },
@@ -849,7 +859,6 @@
       { cat: 'logika', title: 'Debat Dua Sisi', desc: 'Tulis argumen terkuat pro dan kontra (masing-masing 2 kalimat) untuk satu topik yang sedang ramai dibahas.', exp: 35 },
       { cat: 'logika', title: 'Teka-Teki Alibi', desc: 'Tulis sebuah skenario kriminal fiksi singkat (4 kalimat) dengan 1 kontradiksi tersembunyi di dalamnya.', exp: 45 },
 
-      // Ingatan
       { cat: 'ingatan', title: 'Istana Memori Mini', desc: 'Pilih 5 benda di kamarmu sebagai lokasi, lalu "tempelkan" 5 daftar belanja acak dan ulangi tanpa melihat.', exp: 40 },
       { cat: 'ingatan', title: 'Urutan 12 Angka', desc: 'Buat deret 12 angka acak, kelompokkan jadi 3-3-3-3, hafalkan dalam 1 menit, lalu tulis ulang dari memori.', exp: 35 },
       { cat: 'ingatan', title: 'Recall Kemarin', desc: 'Tulis 5 kejadian berurutan yang terjadi kemarin dari bangun tidur hingga sore beserta perkiraan jamnya.', exp: 30 },
@@ -858,7 +867,6 @@
       { cat: 'ingatan', title: 'Flashcard Cepat', desc: 'Tulis 5 istilah baru yang ingin kamu kuasai beserta analogi konyol agar langsung menempel di ingatan.', exp: 35 },
       { cat: 'ingatan', title: 'Hafal 3 Nomor Penting', desc: 'Uji dirimu menulis ulang 3 nomor telepon/kode penting tanpa melihat kontak, lalu verifikasi hasilnya.', exp: 30 },
 
-      // Bahasa Tubuh
       { cat: 'bahasaTubuh', title: 'Baseline Orang Terdekat', desc: 'Amati satu orang saat santai selama 3 menit dan catat postur, kecepatan bicara, dan posisi tangannya.', exp: 35 },
       { cat: 'bahasaTubuh', title: 'Cermin Ekspresi Mikro', desc: 'Latih 4 ekspresi di depan cermin (kaget, ragu, puas, waspada) dan tulis otot wajah mana yang bergerak.', exp: 30 },
       { cat: 'bahasaTubuh', title: 'Analisis Klip Wawancara', desc: 'Tonton 1 menit wawancara tanpa suara (mute), lalu tulis 3 tebakan tentang emosi pembicara dari gesture-nya.', exp: 40 },
@@ -867,7 +875,6 @@
       { cat: 'bahasaTubuh', title: 'Kamus Gesture Tangan', desc: 'Tulis arti kontekstual dari 3 gesture tangan (mengusap leher, menyentuh hidung, telapak terbuka).', exp: 30 },
       { cat: 'bahasaTubuh', title: 'Jeda Bicara', desc: 'Rekam suaramu 30 detik menjawab pertanyaan bebas, lalu dengarkan dan hitung berapa kata pengisi ("hmm/anu").', exp: 40 },
 
-      // Kreativitas
       { cat: 'kreativitas', title: '10 Kegunaan Lain', desc: 'Pilih satu benda di meja (misal: gelas atau klip), lalu tulis 10 kegunaan tidak biasa di luar fungsi aslinya.', exp: 35 },
       { cat: 'kreativitas', title: 'Cerita 3 Kata Acak', desc: 'Gabungkan kata "payung", "kunci", dan "hologram" menjadi premis cerita misteri sepanjang 3 kalimat.', exp: 35 },
       { cat: 'kreativitas', title: 'Sketch Cepat 2 Menit', desc: 'Gambar simbol rahasia untuk agen detektif di kertas atau aplikasi gambar, lalu deskripsikan maknanya.', exp: 35 },
@@ -876,7 +883,6 @@
       { cat: 'kreativitas', title: 'Gabung Dua Dunia', desc: 'Tulis ide aplikasi atau game yang menggabungkan konsep detektif dengan hobi utama kamu sekarang.', exp: 40 },
       { cat: 'kreativitas', title: 'Monolog Tokoh', desc: 'Tulis 4 baris monolog pembuka dari seorang mentalist yang baru masuk ke ruangan berisi rahasia.', exp: 35 },
 
-      // Pengetahuan
       { cat: 'pengetahuan', title: 'Rangkum 3 Poin Emas', desc: 'Pelajari 1 konsep psikologi baru (misal: Barnum Effect), lalu tulis ringkasannya dalam 3 poin memakai bahasamu.', exp: 35 },
       { cat: 'pengetahuan', title: 'Jelaskan ke Anak 10 Tahun', desc: 'Pilih satu topik teknis yang kamu tahu, lalu tulis penjelasan super sederhana maksimal 3 kalimat.', exp: 35 },
       { cat: 'pengetahuan', title: 'Kamus Mini 5 Istilah', desc: 'Cari dan tulis arti 5 istilah asing seputar investigasi, statistik, atau psikologi sosial.', exp: 30 },
@@ -1046,6 +1052,7 @@
 
     function defaultState() {
       return {
+        playerId: generatePlayerId(),
         name: 'Agen Baru',
         level: 1,
         exp: 0,
@@ -1070,7 +1077,14 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed, stats: { ...defaultState().stats, ...(parsed.stats || {}) }, bestScores: { ...defaultState().bestScores, ...(parsed.bestScores || {}) } };
+        const merged = {
+          ...defaultState(),
+          ...parsed,
+          stats: { ...defaultState().stats, ...(parsed.stats || {}) },
+          bestScores: { ...defaultState().bestScores, ...(parsed.bestScores || {}) }
+        };
+        if (!merged.playerId) merged.playerId = generatePlayerId();
+        return merged;
       } catch {
         return defaultState();
       }
@@ -1078,6 +1092,15 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
 
     function updateStreakOnActivity() {
@@ -1174,6 +1197,7 @@
 
       saveState();
       renderAll();
+      syncScoreToSupabase(false);
     }
 
     /* =========================================================
@@ -1303,8 +1327,8 @@
               <span class="pill pill-${q.rarity}">${q.rarityLabel}</span>
               <span class="pill">${meta.icon} ${meta.label}</span>
             </div>
-            <div class="quest-title">${q.title}</div>
-            <div class="quest-desc">${q.desc}</div>
+            <div class="quest-title">${escapeHtml(q.title)}</div>
+            <div class="quest-desc">${escapeHtml(q.desc)}</div>
             <textarea id="proof-input" class="proof-input" placeholder="Opsional: tulis hasil/bukti belajarmu di sini..."></textarea>
             <div class="quest-footer">
               <span class="exp-tag">+${q.finalExp} EXP</span>
@@ -1322,8 +1346,8 @@
                   <span class="pill pill-${q.rarity}">${q.rarityLabel}</span>
                   <span class="pill">${meta.icon} ${meta.label}</span>
                 </div>
-                <div class="quest-title">${q.title}</div>
-                <div class="quest-desc">${q.desc}</div>
+                <div class="quest-title">${escapeHtml(q.title)}</div>
+                <div class="quest-desc">${escapeHtml(q.desc)}</div>
                 <div class="quest-footer">
                   <span class="exp-tag">+${q.finalExp} EXP</span>
                   <button class="btn-secondary" onclick="selectQuest(${idx})">Pilih</button>
@@ -1346,11 +1370,11 @@
         hList.innerHTML = state.history.map(h => `
           <div class="history-item">
             <div class="history-top">
-              <span>${h.title}</span>
+              <span>${escapeHtml(h.title)}</span>
               <span style="color:var(--gold-bright);">+${h.exp}</span>
             </div>
-            <div class="history-meta">${h.date} • ${h.rarityLabel}</div>
-            ${h.proof ? `<div class="history-proof">“${h.proof}”</div>` : ''}
+            <div class="history-meta">${escapeHtml(h.date)} • ${escapeHtml(h.rarityLabel)}</div>
+            ${h.proof ? `<div class="history-proof">“${escapeHtml(h.proof)}”</div>` : ''}
           </div>
         `).join('');
       }
@@ -1458,10 +1482,10 @@
 
       const s = LIE_SCENARIOS[Math.floor(Math.random() * LIE_SCENARIOS.length)];
       stage.innerHTML = `
-        <div class="section-title"><span>🎭 ${s.title}</span></div>
-        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">${s.story}</p>
+        <div class="section-title"><span>🎭 ${escapeHtml(s.title)}</span></div>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">${escapeHtml(s.story)}</p>
         <div id="lie-options">
-          ${s.options.map((o, idx) => `<button class="suspect-btn" data-idx="${idx}"><strong>${o.name}:</strong> ${o.text}</button>`).join('')}
+          ${s.options.map((o, idx) => `<button class="suspect-btn" data-idx="${idx}"><strong>${escapeHtml(o.name)}:</strong> ${escapeHtml(o.text)}</button>`).join('')}
         </div>
         <div id="lie-result" style="display:none; margin-top:10px;"></div>
         <div class="btn-row" style="margin-top:12px;">
@@ -1483,7 +1507,7 @@
           res.style.display = 'block';
           res.innerHTML = `<div class="history-item" style="border-color:${win ? 'var(--success)' : 'var(--danger)'};">
             <strong>${win ? '✅ Tepat! (+35 EXP)' : '❌ Kurang tepat (+10 EXP)'}</strong><br/>
-            <span style="color:var(--text-muted);">${s.explanation}</span>
+            <span style="color:var(--text-muted);">${escapeHtml(s.explanation)}</span>
           </div>`;
           if (win) {
             Sound.correct();
@@ -1507,34 +1531,105 @@
     }
 
     /* =========================================================
-       LEADERBOARD (SIAP DISAMBUNGKAN KE SUPABASE)
+       INTEGRASI SUPABASE LEADERBOARD (REAL-TIME)
        ========================================================= */
-    function renderLeaderboard() {
-      /*
-        [TEMPAT INTEGRASI SUPABASE]
-        Jika CONFIG.SUPABASE_URL & CONFIG.SUPABASE_ANON_KEY sudah diisi:
-        panggil fetch(`${CONFIG.SUPABASE_URL}/rest/v1/leaderboard?select=*&order=total_exp.desc`, {
-          headers: { apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}` }
-        }) lalu ganti array sampleData di bawah dengan hasil responsnya.
-      */
-      const sampleData = [
-        { name: 'Patrick J.', level: 36, title: 'Jane', totalExp: 29400 },
-        { name: 'Teresa L.', level: 21, title: 'Mentalist', totalExp: 11850 },
-        { name: 'Kimball C.', level: 12, title: 'Pembaca Orang', totalExp: 4620 },
-        { name: state.name, level: state.level, title: getTitleByLevel(state.level), totalExp: state.totalExp, isMe: true },
-        { name: 'Wayne R.', level: 4, title: 'Penonton', totalExp: 340 }
-      ].sort((a, b) => b.totalExp - a.totalExp);
+    function isSupabaseReady() {
+      return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+    }
 
-      document.getElementById('leaderboard-list').innerHTML = sampleData.map((row, i) => `
-        <div class="lb-row ${row.isMe ? 'me' : ''}">
-          <div class="lb-rank">#${i + 1}</div>
-          <div class="lb-info">
-            <div class="lb-name">${row.name} ${row.isMe ? '(Kamu)' : ''}</div>
-            <div class="lb-sub">Lv. ${row.level} • ${row.title}</div>
+    async function syncScoreToSupabase(showNotif = false) {
+      if (!isSupabaseReady()) return;
+      try {
+        const payload = {
+          player_id: state.playerId,
+          name: state.name,
+          level: state.level,
+          title: getTitleByLevel(state.level),
+          total_exp: state.totalExp,
+          updated_at: new Date().toISOString()
+        };
+        const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/leaderboard?on_conflict=player_id`, {
+          method: 'POST',
+          headers: {
+            'apikey': CONFIG.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Sync gagal');
+        if (showNotif) {
+          showToast('Skor berhasil disinkronkan!');
+          renderLeaderboard();
+        }
+      } catch (err) {
+        if (showNotif) showToast('Gagal sinkron ke Supabase.');
+      }
+    }
+
+    async function renderLeaderboard() {
+      const listEl = document.getElementById('leaderboard-list');
+      const badgeEl = document.getElementById('lb-mode-badge');
+      const statusEl = document.getElementById('lb-status-text');
+
+      if (!isSupabaseReady()) {
+        badgeEl.textContent = 'Mode Lokal';
+        badgeEl.className = 'pill';
+        statusEl.textContent = 'Supabase belum dikonfigurasi.';
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `${CONFIG.SUPABASE_URL}/rest/v1/leaderboard?select=player_id,name,level,title,total_exp&order=total_exp.desc&limit=50`,
+          {
+            headers: {
+              'apikey': CONFIG.SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (!res.ok) throw new Error('Fetch gagal');
+        const rows = await res.json();
+
+        badgeEl.textContent = 'Live Global';
+        badgeEl.className = 'pill pill-live';
+        statusEl.textContent = `${rows.length} agen terdaftar di peringkat global.`;
+
+        if (rows.length === 0) {
+          listEl.innerHTML = `<div class="empty-state">Belum ada agen di peringkat. Selesaikan quest atau klik Sinkron!</div>`;
+          return;
+        }
+
+        listEl.innerHTML = rows.map((row, i) => {
+          const isMe = row.player_id === state.playerId;
+          return `
+            <div class="lb-row ${isMe ? 'me' : ''}">
+              <div class="lb-rank">#${i + 1}</div>
+              <div class="lb-info">
+                <div class="lb-name">${escapeHtml(row.name)} ${isMe ? '(Kamu)' : ''}</div>
+                <div class="lb-sub">Lv. ${row.level} • ${escapeHtml(row.title)}</div>
+              </div>
+              <div class="lb-exp">${row.total_exp} EXP</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        badgeEl.textContent = 'Offline';
+        badgeEl.className = 'pill';
+        statusEl.textContent = 'Gagal memuat peringkat global. Menampilkan data lokal.';
+        listEl.innerHTML = `
+          <div class="lb-row me">
+            <div class="lb-rank">#1</div>
+            <div class="lb-info">
+              <div class="lb-name">${escapeHtml(state.name)} (Kamu)</div>
+              <div class="lb-sub">Lv. ${state.level} • ${escapeHtml(getTitleByLevel(state.level))}</div>
+            </div>
+            <div class="lb-exp">${state.totalExp} EXP</div>
           </div>
-          <div class="lb-exp">${row.totalExp} EXP</div>
-        </div>
-      `).join('');
+        `;
+      }
     }
 
     /* =========================================================
@@ -1554,7 +1649,6 @@
       renderHeader();
       renderStats();
       renderQuest();
-      renderLeaderboard();
       document.getElementById('best-memory').textContent = `Terbaik: ${state.bestScores.memory}`;
       document.getElementById('best-lie').textContent = `Terbaik: ${state.bestScores.lie}`;
       document.getElementById('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
@@ -1578,6 +1672,7 @@
         state.name = next.trim().slice(0, 24);
         saveState();
         renderAll();
+        syncScoreToSupabase(false);
         showToast('Nama karakter diperbarui.');
       }
     });
@@ -1600,8 +1695,10 @@
         try {
           const parsed = JSON.parse(reader.result);
           state = { ...defaultState(), ...parsed };
+          if (!state.playerId) state.playerId = generatePlayerId();
           saveState();
           renderAll();
+          syncScoreToSupabase(false);
           showToast('Data berhasil di-import!');
         } catch {
           showToast('File JSON tidak valid.');
@@ -1622,6 +1719,7 @@
 
     // Inisialisasi awal & sembunyikan loading screen
     renderAll();
+    renderLeaderboard();
     window.addEventListener('load', () => {
       setTimeout(() => {
         document.getElementById('loading-screen').classList.add('hidden');
