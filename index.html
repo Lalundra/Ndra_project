@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Jane Protocol — Sistem Belajar Mentalist</title>
+  <title>Ndra Protocol — Sistem Belajar Mentalist</title>
+  <!-- Favicon inline SVG agar tidak muncul error favicon.ico 404 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070a12' stroke='%23d4af37' stroke-width='3'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23f5d76e' font-family='serif' font-size='26' font-weight='bold'%3ENP%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -634,8 +636,8 @@
 
   <!-- Loading Screen -->
   <div id="loading-screen">
-    <div class="loader-emblem">JP</div>
-    <div class="loader-title font-display">JANE PROTOCOL</div>
+    <div class="loader-emblem">NP</div>
+    <div class="loader-title font-display">NDRA PROTOCOL</div>
     <div class="loader-sub">Mengkalibrasi insting detektif...</div>
   </div>
 
@@ -648,7 +650,7 @@
   <!-- Konten Utama -->
   <div class="app-container">
     <div class="top-bar">
-      <div class="brand-mini font-display">✦ JANE PROTOCOL</div>
+      <div class="brand-mini font-display">✦ NDRA PROTOCOL</div>
       <button id="btn-mute" class="icon-btn" title="Suara On/Off">🔊</button>
     </div>
 
@@ -656,10 +658,10 @@
     <section id="tab-home" class="tab-panel active">
       <div class="card">
         <div class="char-header">
-          <div id="char-avatar" class="avatar-circle">A</div>
+          <div id="char-avatar" class="avatar-circle">N</div>
           <div class="char-info">
             <div class="char-name-row">
-              <div id="char-name" class="char-name">Agen Baru</div>
+              <div id="char-name" class="char-name">Ndra</div>
               <button id="btn-edit-name" class="btn-edit-name">Edit</button>
             </div>
             <div class="char-meta">
@@ -809,7 +811,7 @@
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlubWt1Z25uYWJrcG9haHV4ZnZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MzYxMzcsImV4cCI6MjExMzQxMjEzN30.JEodTRdSe-Lfuz5qn2Re8QoXbxwLmQbk04jWKs6JNOY'
     };
 
-    const STORAGE_KEY = 'jane_protocol_save_v1';
+    const STORAGE_KEY = 'ndra_protocol_save_v1';
 
     /* =========================================================
        STAT & GELAR
@@ -836,7 +838,7 @@
     }
 
     function generatePlayerId() {
-      return 'jp_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      return 'np_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     }
 
     /* =========================================================
@@ -996,7 +998,7 @@
        ========================================================= */
     const Sound = {
       ctx: null,
-      muted: localStorage.getItem('jane_protocol_muted') === '1',
+      muted: localStorage.getItem('ndra_protocol_muted') === '1',
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1047,13 +1049,13 @@
        ========================================================= */
     function todayStr() {
       const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
     function defaultState() {
       return {
         playerId: generatePlayerId(),
-        name: 'Agen Baru',
+        name: 'Ndra',
         level: 1,
         exp: 0,
         totalExp: 0,
@@ -1077,15 +1079,16 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
+        const base = defaultState();
         const merged = {
-          ...defaultState(),
+          ...base,
           ...parsed,
-          stats: { ...defaultState().stats, ...(parsed.stats || {}) },
-          bestScores: { ...defaultState().bestScores, ...(parsed.bestScores || {}) }
+          stats: { ...base.stats, ...(parsed.stats || {}) },
+          bestScores: { ...base.bestScores, ...(parsed.bestScores || {}) }
         };
         if (!merged.playerId) merged.playerId = generatePlayerId();
         return merged;
-      } catch {
+      } catch (e) {
         return defaultState();
       }
     }
@@ -1108,7 +1111,7 @@
       if (state.lastActiveDate === t) return;
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
-      const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+      const yStr = yesterday.getFullYear() + '-' + String(yesterday.getMonth() + 1).padStart(2, '0') + '-' + String(yesterday.getDate()).padStart(2, '0');
       state.streak = (state.lastActiveDate === yStr) ? state.streak + 1 : 1;
       state.lastActiveDate = t;
       saveState();
@@ -1152,7 +1155,7 @@
       function frame() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         let alive = false;
-        particles.forEach(p => {
+        particles.forEach((p) => {
           if (p.life <= 0) return;
           alive = true;
           p.x += p.vx;
@@ -1185,11 +1188,11 @@
         leveledUp = true;
       }
 
-      spawnFlyingExp(`+${amount} EXP`);
+      spawnFlyingExp('+' + amount + ' EXP');
       if (leveledUp) {
         Sound.levelUp();
         launchConfetti();
-        showToast(`🎉 Naik Level ${state.level}! Gelar: ${getTitleByLevel(state.level)}`);
+        showToast('Naik Level ' + state.level + '! Gelar: ' + getTitleByLevel(state.level));
         if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
       } else if (navigator.vibrate) {
         navigator.vibrate(40);
@@ -1204,16 +1207,16 @@
        RENDER BERANDA, STAT & HEADER
        ========================================================= */
     function renderHeader() {
-      const initial = (state.name.trim()[0] || 'A').toUpperCase();
+      const initial = (state.name.trim()[0] || 'N').toUpperCase();
       document.getElementById('char-avatar').textContent = initial;
       document.getElementById('char-name').textContent = state.name;
-      document.getElementById('char-level-badge').textContent = `Lv. ${state.level} • ${getTitleByLevel(state.level)}`;
-      document.getElementById('char-streak').textContent = `🔥 ${state.streak} hari`;
+      document.getElementById('char-level-badge').textContent = 'Lv. ' + state.level + ' • ' + getTitleByLevel(state.level);
+      document.getElementById('char-streak').textContent = '🔥 ' + state.streak + ' hari';
       const need = expNeededForLevel(state.level);
-      document.getElementById('char-exp-text').textContent = `${state.exp} / ${need} EXP`;
-      document.getElementById('char-exp-bar').style.width = `${Math.min(100, (state.exp / need) * 100)}%`;
+      document.getElementById('char-exp-text').textContent = state.exp + ' / ' + need + ' EXP';
+      document.getElementById('char-exp-bar').style.width = Math.min(100, (state.exp / need) * 100) + '%';
       document.getElementById('char-last-active').textContent = state.lastActiveDate
-        ? `Terakhir aktif: ${state.lastActiveDate}`
+        ? 'Terakhir aktif: ' + state.lastActiveDate
         : 'Terakhir aktif: Belum ada aktivitas';
       document.getElementById('welcome-banner').style.display = state.isNew ? 'block' : 'none';
     }
@@ -1221,20 +1224,18 @@
     function renderStats() {
       const container = document.getElementById('stats-container');
       const maxVal = Math.max(10, ...Object.values(state.stats));
-      container.innerHTML = STATS_META.map(m => {
+      container.innerHTML = STATS_META.map((m) => {
         const val = state.stats[m.key] || 0;
         const pct = Math.min(100, (val / maxVal) * 100);
-        return `
-          <div class="stat-row">
-            <div class="stat-head">
-              <span class="stat-name">${m.icon} ${m.label}</span>
-              <span class="stat-val">${val}</span>
-            </div>
-            <div class="stat-bar-bg">
-              <div class="stat-bar-fill" style="width:${pct}%; background:${m.color};"></div>
-            </div>
-          </div>
-        `;
+        return '<div class="stat-row">' +
+          '<div class="stat-head">' +
+            '<span class="stat-name">' + m.icon + ' ' + m.label + '</span>' +
+            '<span class="stat-val">' + val + '</span>' +
+          '</div>' +
+          '<div class="stat-bar-bg">' +
+            '<div class="stat-bar-fill" style="width:' + pct + '%; background:' + m.color + ';"></div>' +
+          '</div>' +
+        '</div>';
       }).join('');
     }
 
@@ -1259,8 +1260,8 @@
       setTimeout(() => {
         const cats = [...STATS_META].sort(() => Math.random() - 0.5).slice(0, 3);
         state.dailyDate = todayStr();
-        state.dailyChoices = cats.map(c => {
-          const pool = QUEST_POOL.filter(q => q.cat === c.key);
+        state.dailyChoices = cats.map((c) => {
+          const pool = QUEST_POOL.filter((q) => q.cat === c.key);
           const pick = pool[Math.floor(Math.random() * pool.length)];
           const rarity = rollRarity();
           return {
@@ -1287,7 +1288,8 @@
     function completeActiveQuest() {
       if (!state.activeQuest) return;
       const q = state.activeQuest;
-      const proof = document.getElementById('proof-input').value.trim();
+      const proofEl = document.getElementById('proof-input');
+      const proof = proofEl ? proofEl.value.trim() : '';
       Sound.questDone();
       state.completedToday = true;
       state.dailyDate = todayStr();
@@ -1301,7 +1303,8 @@
       });
       if (state.history.length > 30) state.history.pop();
       state.activeQuest = null;
-      addExp(q.finalExp, { [q.cat]: q.rarity === 'epik' ? 3 : q.rarity === 'langka' ? 2 : 1 });
+      const statBonus = q.rarity === 'epik' ? 3 : q.rarity === 'langka' ? 2 : 1;
+      addExp(q.finalExp, { [q.cat]: statBonus });
       renderQuest();
     }
 
@@ -1317,66 +1320,62 @@
       }
 
       if (state.completedToday) {
-        area.innerHTML = `<div class="empty-state">✅ Quest hari ini sudah selesai! Kembali besok untuk undian baru atau latih skill di tab <strong>Mini Game</strong>.</div>`;
+        area.innerHTML = '<div class="empty-state">✅ Quest hari ini sudah selesai! Kembali besok untuk undian baru atau latih skill di tab <strong>Mini Game</strong>.</div>';
       } else if (state.activeQuest) {
         const q = state.activeQuest;
-        const meta = STATS_META.find(m => m.key === q.cat);
-        area.innerHTML = `
-          <div class="quest-card rarity-${q.rarity}">
-            <div class="quest-badges">
-              <span class="pill pill-${q.rarity}">${q.rarityLabel}</span>
-              <span class="pill">${meta.icon} ${meta.label}</span>
-            </div>
-            <div class="quest-title">${escapeHtml(q.title)}</div>
-            <div class="quest-desc">${escapeHtml(q.desc)}</div>
-            <textarea id="proof-input" class="proof-input" placeholder="Opsional: tulis hasil/bukti belajarmu di sini..."></textarea>
-            <div class="quest-footer">
-              <span class="exp-tag">+${q.finalExp} EXP</span>
-              <button class="btn-primary" style="width:auto; padding:10px 20px;" onclick="completeActiveQuest()">Selesai</button>
-            </div>
-          </div>
-        `;
+        const meta = STATS_META.find((m) => m.key === q.cat);
+        area.innerHTML =
+          '<div class="quest-card rarity-' + q.rarity + '">' +
+            '<div class="quest-badges">' +
+              '<span class="pill pill-' + q.rarity + '">' + q.rarityLabel + '</span>' +
+              '<span class="pill">' + meta.icon + ' ' + meta.label + '</span>' +
+            '</div>' +
+            '<div class="quest-title">' + escapeHtml(q.title) + '</div>' +
+            '<div class="quest-desc">' + escapeHtml(q.desc) + '</div>' +
+            '<textarea id="proof-input" class="proof-input" placeholder="Opsional: tulis hasil/bukti belajarmu di sini..."></textarea>' +
+            '<div class="quest-footer">' +
+              '<span class="exp-tag">+' + q.finalExp + ' EXP</span>' +
+              '<button class="btn-primary" style="width:auto; padding:10px 20px;" onclick="completeActiveQuest()">Selesai</button>' +
+            '</div>' +
+          '</div>';
       } else if (state.dailyChoices.length > 0) {
-        area.innerHTML = `<p style="font-size:0.82rem; color:var(--text-muted);">Pilih 1 quest untuk dikerjakan hari ini:</p><div class="quest-choices">` +
-          state.dailyChoices.map((q, idx) => {
-            const meta = STATS_META.find(m => m.key === q.cat);
-            return `
-              <div class="quest-card rarity-${q.rarity}" style="animation-delay:${idx * 0.08}s">
-                <div class="quest-badges">
-                  <span class="pill pill-${q.rarity}">${q.rarityLabel}</span>
-                  <span class="pill">${meta.icon} ${meta.label}</span>
-                </div>
-                <div class="quest-title">${escapeHtml(q.title)}</div>
-                <div class="quest-desc">${escapeHtml(q.desc)}</div>
-                <div class="quest-footer">
-                  <span class="exp-tag">+${q.finalExp} EXP</span>
-                  <button class="btn-secondary" onclick="selectQuest(${idx})">Pilih</button>
-                </div>
-              </div>
-            `;
-          }).join('') + `</div>`;
+        const cards = state.dailyChoices.map((q, idx) => {
+          const meta = STATS_META.find((m) => m.key === q.cat);
+          return '<div class="quest-card rarity-' + q.rarity + '" style="animation-delay:' + (idx * 0.08) + 's">' +
+            '<div class="quest-badges">' +
+              '<span class="pill pill-' + q.rarity + '">' + q.rarityLabel + '</span>' +
+              '<span class="pill">' + meta.icon + ' ' + meta.label + '</span>' +
+            '</div>' +
+            '<div class="quest-title">' + escapeHtml(q.title) + '</div>' +
+            '<div class="quest-desc">' + escapeHtml(q.desc) + '</div>' +
+            '<div class="quest-footer">' +
+              '<span class="exp-tag">+' + q.finalExp + ' EXP</span>' +
+              '<button class="btn-secondary" onclick="selectQuest(' + idx + ')">Pilih</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        area.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Pilih 1 quest untuk dikerjakan hari ini:</p><div class="quest-choices">' + cards + '</div>';
       } else {
-        area.innerHTML = `
-          <div class="empty-state" style="margin-bottom:12px;">Belum ada quest untuk hari ini.</div>
-          <button class="btn-primary" onclick="drawDailyQuests()">🎲 Undi Quest Hari Ini</button>
-        `;
+        area.innerHTML =
+          '<div class="empty-state" style="margin-bottom:12px;">Belum ada quest untuk hari ini.</div>' +
+          '<button class="btn-primary" onclick="drawDailyQuests()">🎲 Undi Quest Hari Ini</button>';
       }
 
       document.getElementById('history-count').textContent = state.history.length;
       const hList = document.getElementById('history-list');
       if (state.history.length === 0) {
-        hList.innerHTML = `<div class="empty-state">Belum ada quest yang diselesaikan.</div>`;
+        hList.innerHTML = '<div class="empty-state">Belum ada quest yang diselesaikan.</div>';
       } else {
-        hList.innerHTML = state.history.map(h => `
-          <div class="history-item">
-            <div class="history-top">
-              <span>${escapeHtml(h.title)}</span>
-              <span style="color:var(--gold-bright);">+${h.exp}</span>
-            </div>
-            <div class="history-meta">${escapeHtml(h.date)} • ${escapeHtml(h.rarityLabel)}</div>
-            ${h.proof ? `<div class="history-proof">“${escapeHtml(h.proof)}”</div>` : ''}
-          </div>
-        `).join('');
+        hList.innerHTML = state.history.map((h) =>
+          '<div class="history-item">' +
+            '<div class="history-top">' +
+              '<span>' + escapeHtml(h.title) + '</span>' +
+              '<span style="color:var(--gold-bright);">+' + h.exp + '</span>' +
+            '</div>' +
+            '<div class="history-meta">' + escapeHtml(h.date) + ' • ' + escapeHtml(h.rarityLabel) + '</div>' +
+            (h.proof ? '<div class="history-proof">“' + escapeHtml(h.proof) + '”</div>' : '') +
+          '</div>'
+        ).join('');
       }
     }
 
@@ -1397,19 +1396,18 @@
       memTargets = shuffled.slice(0, 12);
       let timeLeft = 10;
 
-      stage.innerHTML = `
-        <div class="section-title">
-          <span>👁️ Hafalkan 12 Benda</span>
-          <span id="mem-timer" class="timer-pill">${timeLeft}d</span>
-        </div>
-        <div class="emoji-grid">${memTargets.map(e => `<div class="emoji-tile">${e}</div>`).join('')}</div>
-        <button class="btn-secondary" style="width:100%;" onclick="closeGame()">Batal</button>
-      `;
+      stage.innerHTML =
+        '<div class="section-title">' +
+          '<span>👁️ Hafalkan 12 Benda</span>' +
+          '<span id="mem-timer" class="timer-pill">' + timeLeft + 'd</span>' +
+        '</div>' +
+        '<div class="emoji-grid">' + memTargets.map((e) => '<div class="emoji-tile">' + e + '</div>').join('') + '</div>' +
+        '<button class="btn-secondary" style="width:100%;" onclick="closeGame()">Batal</button>';
 
       memTimer = setInterval(() => {
         timeLeft--;
         const tEl = document.getElementById('mem-timer');
-        if (tEl) tEl.textContent = `${timeLeft}d`;
+        if (tEl) tEl.textContent = timeLeft + 'd';
         if (timeLeft <= 0) {
           clearInterval(memTimer);
           showMemoryQuiz();
@@ -1419,37 +1417,36 @@
 
     function showMemoryQuiz() {
       const stage = document.getElementById('game-stage');
-      const pool = [...MEMORY_EMOJIS].filter(e => !memTargets.includes(e)).sort(() => Math.random() - 0.5).slice(0, 8);
+      const pool = MEMORY_EMOJIS.filter((e) => !memTargets.includes(e)).sort(() => Math.random() - 0.5).slice(0, 8);
       const choices = [...memTargets, ...pool].sort(() => Math.random() - 0.5);
       const selected = new Set();
 
-      stage.innerHTML = `
-        <div class="section-title">
-          <span>Pilih 12 Benda Tadi</span>
-          <span id="mem-count" class="timer-pill">0 / 12</span>
-        </div>
-        <div id="mem-quiz-grid" class="emoji-grid">
-          ${choices.map((e, i) => `<button class="emoji-tile selectable" data-e="${e}" data-i="${i}">${e}</button>`).join('')}
-        </div>
-        <div class="btn-row">
-          <button class="btn-secondary" onclick="closeGame()">Kembali</button>
-          <button class="btn-primary" id="btn-submit-mem">Periksa Jawaban</button>
-        </div>
-      `;
+      stage.innerHTML =
+        '<div class="section-title">' +
+          '<span>Pilih 12 Benda Tadi</span>' +
+          '<span id="mem-count" class="timer-pill">0 / 12</span>' +
+        '</div>' +
+        '<div id="mem-quiz-grid" class="emoji-grid">' +
+          choices.map((e, i) => '<button class="emoji-tile selectable" data-e="' + e + '" data-i="' + i + '">' + e + '</button>').join('') +
+        '</div>' +
+        '<div class="btn-row">' +
+          '<button class="btn-secondary" onclick="closeGame()">Kembali</button>' +
+          '<button class="btn-primary" id="btn-submit-mem">Periksa Jawaban</button>' +
+        '</div>';
 
-      stage.querySelectorAll('.emoji-tile').forEach(btn => {
+      stage.querySelectorAll('.emoji-tile').forEach((btn) => {
         btn.addEventListener('click', () => {
           Sound.click();
           const e = btn.dataset.e;
           if (selected.has(e)) { selected.delete(e); btn.classList.remove('selected'); }
           else if (selected.size < 12) { selected.add(e); btn.classList.add('selected'); }
-          document.getElementById('mem-count').textContent = `${selected.size} / 12`;
+          document.getElementById('mem-count').textContent = selected.size + ' / 12';
         });
       });
 
       document.getElementById('btn-submit-mem').addEventListener('click', () => {
         let correct = 0;
-        stage.querySelectorAll('.emoji-tile').forEach(btn => {
+        stage.querySelectorAll('.emoji-tile').forEach((btn) => {
           const e = btn.dataset.e;
           const isTarget = memTargets.includes(e);
           if (selected.has(e)) {
@@ -1463,7 +1460,7 @@
         if (correct > state.bestScores.memory) state.bestScores.memory = correct;
         if (correct >= 6) Sound.correct(); else Sound.wrong();
         addExp(expGain, { observasi: 1, ingatan: 1 });
-        showToast(`Benar ${correct}/12 (+${expGain} EXP)`);
+        showToast('Benar ' + correct + '/12 (+' + expGain + ' EXP)');
 
         const btnSubmit = document.getElementById('btn-submit-mem');
         btnSubmit.textContent = 'Main Lagi';
@@ -1481,20 +1478,19 @@
       stage.style.display = 'block';
 
       const s = LIE_SCENARIOS[Math.floor(Math.random() * LIE_SCENARIOS.length)];
-      stage.innerHTML = `
-        <div class="section-title"><span>🎭 ${escapeHtml(s.title)}</span></div>
-        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">${escapeHtml(s.story)}</p>
-        <div id="lie-options">
-          ${s.options.map((o, idx) => `<button class="suspect-btn" data-idx="${idx}"><strong>${escapeHtml(o.name)}:</strong> ${escapeHtml(o.text)}</button>`).join('')}
-        </div>
-        <div id="lie-result" style="display:none; margin-top:10px;"></div>
-        <div class="btn-row" style="margin-top:12px;">
-          <button class="btn-secondary" onclick="closeGame()">Kembali</button>
-          <button class="btn-primary" onclick="startLieGame()">Skenario Lain</button>
-        </div>
-      `;
+      stage.innerHTML =
+        '<div class="section-title"><span>🎭 ' + escapeHtml(s.title) + '</span></div>' +
+        '<p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">' + escapeHtml(s.story) + '</p>' +
+        '<div id="lie-options">' +
+          s.options.map((o, idx) => '<button class="suspect-btn" data-idx="' + idx + '"><strong>' + escapeHtml(o.name) + ':</strong> ' + escapeHtml(o.text) + '</button>').join('') +
+        '</div>' +
+        '<div id="lie-result" style="display:none; margin-top:10px;"></div>' +
+        '<div class="btn-row" style="margin-top:12px;">' +
+          '<button class="btn-secondary" onclick="closeGame()">Kembali</button>' +
+          '<button class="btn-primary" onclick="startLieGame()">Skenario Lain</button>' +
+        '</div>';
 
-      stage.querySelectorAll('.suspect-btn').forEach(btn => {
+      stage.querySelectorAll('.suspect-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const picked = Number(btn.dataset.idx);
           stage.querySelectorAll('.suspect-btn').forEach((b, i) => {
@@ -1505,10 +1501,11 @@
           const win = picked === s.answer;
           const res = document.getElementById('lie-result');
           res.style.display = 'block';
-          res.innerHTML = `<div class="history-item" style="border-color:${win ? 'var(--success)' : 'var(--danger)'};">
-            <strong>${win ? '✅ Tepat! (+35 EXP)' : '❌ Kurang tepat (+10 EXP)'}</strong><br/>
-            <span style="color:var(--text-muted);">${escapeHtml(s.explanation)}</span>
-          </div>`;
+          res.innerHTML =
+            '<div class="history-item" style="border-color:' + (win ? 'var(--success)' : 'var(--danger)') + ';">' +
+              '<strong>' + (win ? '✅ Tepat! (+35 EXP)' : '❌ Kurang tepat (+10 EXP)') + '</strong><br/>' +
+              '<span style="color:var(--text-muted);">' + escapeHtml(s.explanation) + '</span>' +
+            '</div>';
           if (win) {
             Sound.correct();
             state.bestScores.lie++;
@@ -1526,8 +1523,8 @@
       clearInterval(memTimer);
       document.getElementById('game-stage').style.display = 'none';
       document.getElementById('games-menu').style.display = 'block';
-      document.getElementById('best-memory').textContent = `Terbaik: ${state.bestScores.memory}`;
-      document.getElementById('best-lie').textContent = `Terbaik: ${state.bestScores.lie}`;
+      document.getElementById('best-memory').textContent = 'Terbaik: ' + state.bestScores.memory;
+      document.getElementById('best-lie').textContent = 'Terbaik: ' + state.bestScores.lie;
     }
 
     /* =========================================================
@@ -1537,7 +1534,7 @@
       return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
     }
 
-    async function syncScoreToSupabase(showNotif = false) {
+    async function syncScoreToSupabase(showNotif) {
       if (!isSupabaseReady()) return;
       try {
         const payload = {
@@ -1548,11 +1545,11 @@
           total_exp: state.totalExp,
           updated_at: new Date().toISOString()
         };
-        const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/leaderboard?on_conflict=player_id`, {
+        const res = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/leaderboard?on_conflict=player_id', {
           method: 'POST',
           headers: {
             'apikey': CONFIG.SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+            'Authorization': 'Bearer ' + CONFIG.SUPABASE_ANON_KEY,
             'Content-Type': 'application/json',
             'Prefer': 'resolution=merge-duplicates,return=minimal'
           },
@@ -1582,11 +1579,11 @@
 
       try {
         const res = await fetch(
-          `${CONFIG.SUPABASE_URL}/rest/v1/leaderboard?select=player_id,name,level,title,total_exp&order=total_exp.desc&limit=50`,
+          CONFIG.SUPABASE_URL + '/rest/v1/leaderboard?select=player_id,name,level,title,total_exp&order=total_exp.desc&limit=50',
           {
             headers: {
               'apikey': CONFIG.SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+              'Authorization': 'Bearer ' + CONFIG.SUPABASE_ANON_KEY
             }
           }
         );
@@ -1595,40 +1592,37 @@
 
         badgeEl.textContent = 'Live Global';
         badgeEl.className = 'pill pill-live';
-        statusEl.textContent = `${rows.length} agen terdaftar di peringkat global.`;
+        statusEl.textContent = rows.length + ' agen terdaftar di peringkat global.';
 
         if (rows.length === 0) {
-          listEl.innerHTML = `<div class="empty-state">Belum ada agen di peringkat. Selesaikan quest atau klik Sinkron!</div>`;
+          listEl.innerHTML = '<div class="empty-state">Belum ada agen di peringkat. Selesaikan quest atau klik Sinkron!</div>';
           return;
         }
 
         listEl.innerHTML = rows.map((row, i) => {
           const isMe = row.player_id === state.playerId;
-          return `
-            <div class="lb-row ${isMe ? 'me' : ''}">
-              <div class="lb-rank">#${i + 1}</div>
-              <div class="lb-info">
-                <div class="lb-name">${escapeHtml(row.name)} ${isMe ? '(Kamu)' : ''}</div>
-                <div class="lb-sub">Lv. ${row.level} • ${escapeHtml(row.title)}</div>
-              </div>
-              <div class="lb-exp">${row.total_exp} EXP</div>
-            </div>
-          `;
+          return '<div class="lb-row ' + (isMe ? 'me' : '') + '">' +
+            '<div class="lb-rank">#' + (i + 1) + '</div>' +
+            '<div class="lb-info">' +
+              '<div class="lb-name">' + escapeHtml(row.name) + (isMe ? ' (Kamu)' : '') + '</div>' +
+              '<div class="lb-sub">Lv. ' + row.level + ' • ' + escapeHtml(row.title) + '</div>' +
+            '</div>' +
+            '<div class="lb-exp">' + row.total_exp + ' EXP</div>' +
+          '</div>';
         }).join('');
       } catch (err) {
         badgeEl.textContent = 'Offline';
         badgeEl.className = 'pill';
         statusEl.textContent = 'Gagal memuat peringkat global. Menampilkan data lokal.';
-        listEl.innerHTML = `
-          <div class="lb-row me">
-            <div class="lb-rank">#1</div>
-            <div class="lb-info">
-              <div class="lb-name">${escapeHtml(state.name)} (Kamu)</div>
-              <div class="lb-sub">Lv. ${state.level} • ${escapeHtml(getTitleByLevel(state.level))}</div>
-            </div>
-            <div class="lb-exp">${state.totalExp} EXP</div>
-          </div>
-        `;
+        listEl.innerHTML =
+          '<div class="lb-row me">' +
+            '<div class="lb-rank">#1</div>' +
+            '<div class="lb-info">' +
+              '<div class="lb-name">' + escapeHtml(state.name) + ' (Kamu)</div>' +
+              '<div class="lb-sub">Lv. ' + state.level + ' • ' + escapeHtml(getTitleByLevel(state.level)) + '</div>' +
+            '</div>' +
+            '<div class="lb-exp">' + state.totalExp + ' EXP</div>' +
+          '</div>';
       }
     }
 
@@ -1637,10 +1631,10 @@
        ========================================================= */
     function switchTab(name) {
       Sound.click();
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(`tab-${name}`).classList.add('active');
-      document.querySelector(`.nav-btn[data-tab="${name}"]`).classList.add('active');
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelector('.nav-btn[data-tab="' + name + '"]').classList.add('active');
       if (name === 'leaderboard') renderLeaderboard();
       if (name === 'games') closeGame();
     }
@@ -1649,18 +1643,18 @@
       renderHeader();
       renderStats();
       renderQuest();
-      document.getElementById('best-memory').textContent = `Terbaik: ${state.bestScores.memory}`;
-      document.getElementById('best-lie').textContent = `Terbaik: ${state.bestScores.lie}`;
+      document.getElementById('best-memory').textContent = 'Terbaik: ' + state.bestScores.memory;
+      document.getElementById('best-lie').textContent = 'Terbaik: ' + state.bestScores.lie;
       document.getElementById('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
     }
 
-    document.querySelectorAll('.nav-btn').forEach(btn => {
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
     document.getElementById('btn-mute').addEventListener('click', () => {
       Sound.muted = !Sound.muted;
-      localStorage.setItem('jane_protocol_muted', Sound.muted ? '1' : '0');
+      localStorage.setItem('ndra_protocol_muted', Sound.muted ? '1' : '0');
       document.getElementById('btn-mute').textContent = Sound.muted ? '🔇' : '🔊';
       if (!Sound.muted) Sound.click();
     });
@@ -1682,7 +1676,7 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `jane-protocol-backup-${todayStr()}.json`;
+      a.download = 'ndra-protocol-backup-' + todayStr() + '.json';
       a.click();
       showToast('Data berhasil di-export.');
     });
@@ -1700,7 +1694,7 @@
           renderAll();
           syncScoreToSupabase(false);
           showToast('Data berhasil di-import!');
-        } catch {
+        } catch (err) {
           showToast('File JSON tidak valid.');
         }
       };
@@ -1709,7 +1703,7 @@
 
     document.getElementById('btn-reset').addEventListener('click', () => {
       Sound.click();
-      if (confirm('Yakin ingin menghapus seluruh progres Jane Protocol?')) {
+      if (confirm('Yakin ingin menghapus seluruh progres Ndra Protocol?')) {
         state = defaultState();
         saveState();
         renderAll();
